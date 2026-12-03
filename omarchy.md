@@ -110,15 +110,14 @@ Apply with `sudo systemd-hwdb update && sudo udevadm trigger
 Reinstall note: plugins live in `~/.config`, so the AUR package cannot ship the
 widget — the copy step above is part of the restore checklist.
 
-## 5. Kernel: `acpi_call-dkms`, not `acpi_call`
+## 5. Kernel: no `acpi_call` anymore
 
-Omarchy ships its own kernel (`linux-omarchy`, installed here 2026-09-14). The
-prebuilt `acpi_call` package only carries a module for the stock `linux`
-kernel, so after the switch `/proc/acpi/call` vanished and every power-mode
-change from the plugin blinked and reverted (the CLI error is
-`/proc/acpi/call missing`). `sudo pacman -S acpi_call-dkms` replaces it and
-dkms builds for both kernels (`linux-omarchy-headers` is pulled in with the
-kernel). After any kernel update: `ls /proc/acpi/call` — if missing, this is why.
+Fan and power control used `acpi_call`, an out-of-tree module. Under Secure
+Boot the kernel refuses it (DKMS signs nothing the kernel trusts), so since
+2026-12-03 g15 drives the in-kernel `alienware_wmi` driver's sysfs nodes
+instead — signed with `linux-omarchy`, nothing to install. Same Secure Boot
+story for NVIDIA: use `linux-omarchy-nvidia-open`, not `nvidia-open-dkms`, and
+keep `linux-omarchy` as the only kernel so Omarchy's migrations apply.
 
 ## 6. Wedge watchdog (dormant)
 

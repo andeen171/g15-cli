@@ -21,7 +21,7 @@ LED (no root needed):
   g15 led speed <1-10>                set the current effect's speed
   g15 led off | on
 
-Power/fans (root + acpi_call module):
+Power/fans (alienware_wmi driver; changing them needs root):
   g15 power                           show current mode
   g15 power balanced|performance|quiet|battery|gmode
   g15 power toggle                    gmode <-> previous mode (G key)
@@ -387,7 +387,7 @@ fn run() -> Result<(), String> {
                 Err(e) => println!("led firmware:  unavailable ({e})"),
             }
             let model = wmax::laptop_model().map_err(|e| e.to_string())?;
-            println!("laptop model:  {model:#x}");
+            println!("laptop model:  {model}");
             let mode = wmax::get_power_mode().map_err(|e| e.to_string())?;
             println!("power mode:    {mode:#x}");
             println!("cpu temp:      {}°C", wmax::cpu_temp().map_err(|e| e.to_string())?);

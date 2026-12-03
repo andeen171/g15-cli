@@ -11,7 +11,7 @@ pub struct Stats {
     pub boost: u32, // % — alienware_wmi only, 0 on the dell_smm fallback
 }
 
-fn find() -> io::Result<std::path::PathBuf> {
+pub fn find() -> io::Result<std::path::PathBuf> {
     let mut fallback = None;
     for entry in fs::read_dir("/sys/class/hwmon")? {
         let path = entry?.path();
@@ -48,14 +48,20 @@ pub fn read() -> io::Result<Stats> {
 /// World-readable, unlike the WMAX power-mode read, and it also catches mode
 /// changes made outside g15 — omarchy's own power menu writes this node.
 pub fn platform_profile() -> Option<String> {
+    fs::read_to_string(profile_node()?)
+        .ok()
+        .map(|p| p.trim().to_string())
+}
+
+/// The alienware-wmi `profile` node (dell-pc registers a second, unrelated one).
+pub fn profile_node() -> Option<std::path::PathBuf> {
     fs::read_dir("/sys/class/platform-profile")
         .ok()?
         .filter_map(|e| e.ok())
         .find(|e| {
             fs::read_to_string(e.path().join("name")).unwrap_or_default().trim() == "alienware-wmi"
         })
-        .and_then(|e| fs::read_to_string(e.path().join("profile")).ok())
-        .map(|p| p.trim().to_string())
+        .map(|e| e.path().join("profile"))
 }
 
 /// The g15 mode name for a platform profile, where one exists.

@@ -41,29 +41,18 @@ Those two files are also what the `g15-cli` package installs, so delete the
 hand-installed copies before switching to it — pacman will not overwrite a file
 no package owns, and the install fails with `exists in filesystem`.
 
-### Fan/power support (optional, needs root)
+### Fan/power support (needs root to change)
 
-Fan boost and power modes go through the WMAX ACPI method via the `acpi_call`
-kernel module:
+Fan boost and power modes go through the in-kernel `alienware_wmi` driver
+(`/sys/class/platform-profile/*/profile` and its hwmon `fan*_boost`), which
+loads on its own on the G15. No extra module: the driver is signed with the
+kernel, so it works under Secure Boot, where the old `acpi_call` route is
+refused (`Lockdown: modprobe: unsigned module loading is restricted`).
+Reading the mode, fans and temps needs no root.
 
-```sh
-sudo pacman -S acpi_call-dkms   # not acpi_call — see below
-echo acpi_call | sudo tee /etc/modules-load.d/acpi_call.conf
-sudo modprobe acpi_call
-```
-
-Prefer `acpi_call-dkms` over the prebuilt `acpi_call`: the prebuilt module only
-matches the stock `linux` kernel, so the first time your distro boots a
-different one (Omarchy switched to `linux-omarchy` on 2026-09-14) it silently
-disappears — `g15 power <mode>` fails, and a UI that shows the mode
-optimistically blinks it and falls back to the current one. Symptom check:
-
-```sh
-ls /proc/acpi/call || sudo modprobe acpi_call
-# modprobe: FATAL: Module acpi_call not found in directory /lib/modules/$(uname -r)
-```
-
-`acpi_call-dkms` rebuilds for every installed kernel with headers.
+If you installed `acpi_call-dkms` for an older g15 release, it is no longer
+used: `sudo pacman -R acpi_call-dkms` and remove
+`/etc/modules-load.d/acpi_call.conf`.
 
 ## Protecting the controller
 
