@@ -1,6 +1,6 @@
 [package]
 name = "g15"
-version = "0.4.1"
+version = "0.4.2"
 edition = "2021"
 description = "Dell G15 5520 keyboard backlight + fan/power control"
 
