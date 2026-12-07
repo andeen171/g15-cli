@@ -21,9 +21,12 @@ LED (no root needed):
   g15 led speed <1-10>                set the current effect's speed
   g15 led off | on
 
-Power/fans (read-only: writing them wedged the EC, see protocol.md):
+Power/fans (root + acpi_call module):
   g15 power                           show current mode
+  g15 power balanced|performance|quiet|battery|gmode
+  g15 power toggle                    gmode <-> previous mode (G key)
   g15 fan                             show fan boost + rpm
+  g15 fan boost <0-100>               set boost on both fans
   g15 info                            model, fw, mode, temps, rpm
 
 Desktop integration:
@@ -384,7 +387,7 @@ fn run() -> Result<(), String> {
                 Err(e) => println!("led firmware:  unavailable ({e})"),
             }
             let model = wmax::laptop_model().map_err(|e| e.to_string())?;
-            println!("laptop model:  {model}");
+            println!("laptop model:  {model:#x}");
             let mode = wmax::get_power_mode().map_err(|e| e.to_string())?;
             println!("power mode:    {mode:#x}");
             println!("cpu temp:      {}°C", wmax::cpu_temp().map_err(|e| e.to_string())?);

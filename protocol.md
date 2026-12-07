@@ -164,10 +164,11 @@ and `gmode` on 12-07. Every profile change also made the NVIDIA driver log
 normal shutdown on 12-04 (not a hibernate: lockdown also refuses hibernation,
 so no sleep hook ran) Windows showed the GPU fan stuck off and the keyboard
 controller wedged; only a full power drain (battery out) recovered both. No
-`dell::kbd_backlight` write was logged in any boot. The logs do not prove which
-write did it, but alienware_wmi was the only new EC writer, and its G-Mode
-handling differs from the old acpi_call sequence (it reads Game Shift status
-and toggles it). 0.4.1 makes power and fan writes refuse outright; reads stay.
+`dell::kbd_backlight` write was logged in any boot. alienware_wmi was the only new EC writer,
+and it is AWCC's path: its `performance` profile is G-Mode via the Game Shift
+toggle, the same AWCC behaviour g15 exists to avoid. 0.4.1 stopped the writes;
+0.4.2 goes back to the acpi_call WMAX sequence, which needs a kernel that
+trusts the DKMS signing key under Secure Boot (README, *Secure Boot*).
 Also found while auditing: the omarchy `system-sleep/keyboard-backlight` hook
 had lost its Dell guard (rewritten 2026-09-08, executable again) and the
 autostart `g15 restore` still pointed at `~/.cargo/bin/g15`; both fixed.

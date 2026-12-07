@@ -41,14 +41,41 @@ Those two files are also what the `g15-cli` package installs, so delete the
 hand-installed copies before switching to it — pacman will not overwrite a file
 no package owns, and the install fails with `exists in filesystem`.
 
-### Fan/power: read-only
+### Fan/power support (optional, needs root)
 
-`g15 power`, `g15 fan` and `g15 info` read the mode, fan speeds and temperatures
-through the in-kernel `alienware_wmi` driver, without root. Changing the power
-mode or fan boost is disabled: 0.4.0 wrote them through that driver and the EC
-wedged (GPU fan stuck off, keyboard controller dead until a full power drain;
-see protocol.md, 2026-12-04). The older `acpi_call` route cannot load under
-Secure Boot. The EC runs the fans on its own; use AWCC in Windows for G-Mode.
+Fan boost and power modes go through the WMAX ACPI method via the `acpi_call`
+kernel module:
+
+```sh
+sudo pacman -S acpi_call-dkms   # not acpi_call — see below
+echo acpi_call | sudo tee /etc/modules-load.d/acpi_call.conf
+sudo modprobe acpi_call
+```
+
+Prefer `acpi_call-dkms` over the prebuilt `acpi_call`: the prebuilt module only
+matches the stock `linux` kernel, so the first time your distro boots a
+different one (Omarchy switched to `linux-omarchy` on 2026-09-14) it silently
+disappears — `g15 power <mode>` fails, and a UI that shows the mode
+optimistically blinks it and falls back to the current one. Symptom check:
+
+```sh
+ls /proc/acpi/call || sudo modprobe acpi_call
+# modprobe: FATAL: Module acpi_call not found in directory /lib/modules/$(uname -r)
+```
+
+`acpi_call-dkms` rebuilds for every installed kernel with headers.
+
+### Secure Boot
+
+Under Secure Boot the kernel is locked down and refuses any module it cannot
+verify; `acpi_call-dkms` is signed by DKMS's own key, which the stock kernel
+does not trust (`Lockdown: modprobe: unsigned module loading is restricted`).
+Two ways out: a kernel that trusts the DKMS key (built locally with
+`/var/lib/dkms/mok.pub` in `CONFIG_SYSTEM_TRUSTED_KEYS`), or a prebuilt module
+signed with the kernel's own build key, the way Omarchy ships xpadneo and
+v4l2loopback. Do **not** route fan/power through the in-kernel `alienware_wmi`
+driver instead: its `performance` profile is AWCC's G-Mode path, and 0.4.0 doing
+that wedged the EC (protocol.md, 2026-12-04).
 
 ## Protecting the controller
 

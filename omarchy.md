@@ -110,15 +110,19 @@ Apply with `sudo systemd-hwdb update && sudo udevadm trigger
 Reinstall note: plugins live in `~/.config`, so the AUR package cannot ship the
 widget — the copy step above is part of the restore checklist.
 
-## 5. Kernel: no `acpi_call`, and no fan/power writes
+## 5. Kernel: `acpi_call-dkms`, not `acpi_call`
 
-Under Secure Boot the kernel refuses out-of-tree modules DKMS builds, so
-`acpi_call` never loads. 0.4.0 moved fan/power writes to the in-kernel
-`alienware_wmi` driver and the EC wedged within two days (protocol.md,
-2026-12-04), so since 0.4.1 g15 only reads them. Same Secure Boot story for
-NVIDIA: use `linux-omarchy-nvidia-open`, not `nvidia-open-dkms`, and keep
-`linux-omarchy` as the only kernel so Omarchy's migrations apply. Hibernation
-is refused under lockdown too; "hibernate" ends up as a plain shutdown.
+Omarchy ships its own kernel (`linux-omarchy`, installed here 2026-09-14). The
+prebuilt `acpi_call` package only carries a module for the stock `linux`
+kernel, so after the switch `/proc/acpi/call` vanished and every power-mode
+change from the plugin blinked and reverted (the CLI error is
+`/proc/acpi/call missing`). `sudo pacman -S acpi_call-dkms` replaces it and
+dkms builds for both kernels (`linux-omarchy-headers` is pulled in with the
+kernel). After any kernel update: `ls /proc/acpi/call` — if missing, this is why.
+
+Under Secure Boot (since 2026-11) the DKMS module is refused at load: see the
+README's *Secure Boot* section. Hibernation is refused under lockdown too, so
+"hibernate" ends up as a plain shutdown.
 
 ## 6. Wedge watchdog (dormant)
 
