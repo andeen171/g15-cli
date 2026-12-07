@@ -110,14 +110,15 @@ Apply with `sudo systemd-hwdb update && sudo udevadm trigger
 Reinstall note: plugins live in `~/.config`, so the AUR package cannot ship the
 widget — the copy step above is part of the restore checklist.
 
-## 5. Kernel: no `acpi_call` anymore
+## 5. Kernel: no `acpi_call`, and no fan/power writes
 
-Fan and power control used `acpi_call`, an out-of-tree module. Under Secure
-Boot the kernel refuses it (DKMS signs nothing the kernel trusts), so since
-2026-12-03 g15 drives the in-kernel `alienware_wmi` driver's sysfs nodes
-instead — signed with `linux-omarchy`, nothing to install. Same Secure Boot
-story for NVIDIA: use `linux-omarchy-nvidia-open`, not `nvidia-open-dkms`, and
-keep `linux-omarchy` as the only kernel so Omarchy's migrations apply.
+Under Secure Boot the kernel refuses out-of-tree modules DKMS builds, so
+`acpi_call` never loads. 0.4.0 moved fan/power writes to the in-kernel
+`alienware_wmi` driver and the EC wedged within two days (protocol.md,
+2026-12-04), so since 0.4.1 g15 only reads them. Same Secure Boot story for
+NVIDIA: use `linux-omarchy-nvidia-open`, not `nvidia-open-dkms`, and keep
+`linux-omarchy` as the only kernel so Omarchy's migrations apply. Hibernation
+is refused under lockdown too; "hibernate" ends up as a plain shutdown.
 
 ## 6. Wedge watchdog (dormant)
 

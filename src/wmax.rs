@@ -1,8 +1,11 @@
-//! Fan/power control through the in-kernel alienware-wmi driver's sysfs nodes.
-//! The driver issues the same WMAX calls this module used to send through
-//! /proc/acpi/call, but it ships signed with the kernel, so it loads under
-//! Secure Boot where the out-of-tree acpi_call module is refused.
-//! Reads need no privileges; writes need root (the nodes are 0644).
+//! Fan/power state, read through the in-kernel alienware-wmi driver's sysfs nodes.
+//!
+//! Read-only on purpose. 0.4.0 also wrote the power mode and fan boost through
+//! these nodes, and within two days the EC wedged: GPU fan stuck off and the
+//! AW-ELC keyboard controller in echo mode, both surviving into Windows until
+//! a full power drain (2026-12-04, see protocol.md). The old acpi_call path
+//! cannot load under Secure Boot, so there is no write path left that is known
+//! to be safe; the EC's own automatic fan control is what runs on Linux.
 
 use crate::hwmon;
 use std::fs;
@@ -18,21 +21,6 @@ pub const POWER_MODES: [(&str, u8); 5] = [
     ("battery", 0xA5),
     ("gmode", 0xAB),
 ];
-
-// Inverse of hwmon::mode_for_profile. The driver's G-series quirk makes its
-// `performance` profile G-Mode (0xAB) and plain performance `balanced-performance`.
-const PROFILES: [&str; 5] = ["quiet", "balanced", "balanced-performance", "performance", "low-power"];
-
-fn write(path: &Path, value: &str) -> io::Result<()> {
-    fs::write(path, value).map_err(|e| match e.kind() {
-        io::ErrorKind::PermissionDenied => io::Error::other("needs root (sudo)"),
-        io::ErrorKind::NotFound => io::Error::other(format!(
-            "{} missing — is the alienware_wmi driver loaded?",
-            path.display()
-        )),
-        _ => e,
-    })
-}
 
 fn read_u32(path: &Path) -> io::Result<u32> {
     let text = fs::read_to_string(path)?;
@@ -60,17 +48,13 @@ pub fn get_power_mode() -> io::Result<u32> {
         .ok_or_else(|| io::Error::other(format!("profile '{profile}' has no g15 mode")))
 }
 
-pub fn set_power_mode(mode: u8) -> io::Result<()> {
-    let name = POWER_MODES
-        .iter()
-        .find(|(_, c)| *c == mode)
-        .map(|(n, _)| *n)
-        .ok_or_else(|| io::Error::other(format!("unknown mode {mode:#x}")))?;
-    let profile = PROFILES
-        .iter()
-        .find(|p| hwmon::mode_for_profile(p) == Some(name))
-        .expect("every POWER_MODES name has a profile");
-    write(&profile_node()?, profile)
+/// Why every write is refused: the message `g15 power` / `fan boost` print.
+pub const WRITES_DISABLED: &str = "power mode and fan boost control is disabled: writing them \
+through alienware_wmi wedged the EC (GPU fan stuck off, keyboard LEDs dead until a full power \
+drain). The EC controls the fans on its own; use AWCC in Windows for G-Mode. See protocol.md";
+
+pub fn set_power_mode(_mode: u8) -> io::Result<()> {
+    Err(io::Error::other(WRITES_DISABLED))
 }
 
 /// Raw WMAX boost value (0-100 on this model): the driver passes it through as-is.
@@ -78,8 +62,8 @@ pub fn fan_boost(fan: u8) -> io::Result<u32> {
     read_u32(&hwmon_file(&format!("fan{}_boost", fan + 1))?)
 }
 
-pub fn set_fan_boost(fan: u8, boost: u8) -> io::Result<()> {
-    write(&hwmon_file(&format!("fan{}_boost", fan + 1))?, &boost.to_string())
+pub fn set_fan_boost(_fan: u8, _boost: u8) -> io::Result<()> {
+    Err(io::Error::other(WRITES_DISABLED))
 }
 
 pub fn fan_rpm(fan: u8) -> io::Result<u32> {
@@ -103,10 +87,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_mode_round_trips_through_a_profile() {
-        for (name, _) in POWER_MODES {
-            let profile = PROFILES.iter().find(|p| hwmon::mode_for_profile(p) == Some(name));
-            assert!(profile.is_some(), "{name} has no profile");
+    fn writes_never_reach_the_ec() {
+        for (_, mode) in POWER_MODES {
+            assert!(set_power_mode(mode).is_err());
         }
+        assert!(set_fan_boost(0, 0).is_err());
+        assert!(set_fan_boost(1, 100).is_err());
     }
 }

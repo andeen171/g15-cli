@@ -21,12 +21,9 @@ LED (no root needed):
   g15 led speed <1-10>                set the current effect's speed
   g15 led off | on
 
-Power/fans (alienware_wmi driver; changing them needs root):
+Power/fans (read-only: writing them wedged the EC, see protocol.md):
   g15 power                           show current mode
-  g15 power balanced|performance|quiet|battery|gmode
-  g15 power toggle                    gmode <-> previous mode (G key)
   g15 fan                             show fan boost + rpm
-  g15 fan boost <0-100>               set boost on both fans
   g15 info                            model, fw, mode, temps, rpm
 
 Desktop integration:

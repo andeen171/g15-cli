@@ -152,5 +152,25 @@ scripts use `/usr/bin/g15`. Check after any Omarchy upgrade:
 must print the `~/.local/bin` shim. File perms cannot guard this: `brightnessctl`
 writes through logind (`org.freedesktop.login1 SetBrightness`), i.e. as root.
 
+**2026-12-04 — EC wedge after 0.4.0 started writing through alienware_wmi.**
+Secure Boot (lockdown) had been refusing the unsigned `acpi_call-dkms` module
+since at least 2026-11-30, so `g15 power`/`fan boost` had been failing without
+touching the EC. 0.4.0 (2026-12-03) moved those writes to the in-kernel
+`alienware_wmi` driver (platform_profile + hwmon `fan*_boost`), so for the first
+time in days they reached the EC: one fan-boost test (fan2/GPU did not spin up
+at boost 30, the first symptom), then `gmode`, `toggle`, `balanced` on 12-03
+and `gmode` on 12-07. Every profile change also made the NVIDIA driver log
+`PlatformRequestHandler failed to get platform power mode from SBIOS`. After a
+normal shutdown on 12-04 (not a hibernate: lockdown also refuses hibernation,
+so no sleep hook ran) Windows showed the GPU fan stuck off and the keyboard
+controller wedged; only a full power drain (battery out) recovered both. No
+`dell::kbd_backlight` write was logged in any boot. The logs do not prove which
+write did it, but alienware_wmi was the only new EC writer, and its G-Mode
+handling differs from the old acpi_call sequence (it reads Game Shift status
+and toggles it). 0.4.1 makes power and fan writes refuse outright; reads stay.
+Also found while auditing: the omarchy `system-sleep/keyboard-backlight` hook
+had lost its Dell guard (rewritten 2026-09-08, executable again) and the
+autostart `g15 restore` still pointed at `~/.cargo/bin/g15`; both fixed.
+
 Working reference: `led-test.py` (`python3 led-test.py RR GG BB [dim]`, no root
 needed with the uaccess udev rule / existing ACL on /dev/hidraw0).

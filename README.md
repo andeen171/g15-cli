@@ -41,18 +41,14 @@ Those two files are also what the `g15-cli` package installs, so delete the
 hand-installed copies before switching to it — pacman will not overwrite a file
 no package owns, and the install fails with `exists in filesystem`.
 
-### Fan/power support (needs root to change)
+### Fan/power: read-only
 
-Fan boost and power modes go through the in-kernel `alienware_wmi` driver
-(`/sys/class/platform-profile/*/profile` and its hwmon `fan*_boost`), which
-loads on its own on the G15. No extra module: the driver is signed with the
-kernel, so it works under Secure Boot, where the old `acpi_call` route is
-refused (`Lockdown: modprobe: unsigned module loading is restricted`).
-Reading the mode, fans and temps needs no root.
-
-If you installed `acpi_call-dkms` for an older g15 release, it is no longer
-used: `sudo pacman -R acpi_call-dkms` and remove
-`/etc/modules-load.d/acpi_call.conf`.
+`g15 power`, `g15 fan` and `g15 info` read the mode, fan speeds and temperatures
+through the in-kernel `alienware_wmi` driver, without root. Changing the power
+mode or fan boost is disabled: 0.4.0 wrote them through that driver and the EC
+wedged (GPU fan stuck off, keyboard controller dead until a full power drain;
+see protocol.md, 2026-12-04). The older `acpi_call` route cannot load under
+Secure Boot. The EC runs the fans on its own; use AWCC in Windows for G-Mode.
 
 ## Protecting the controller
 
